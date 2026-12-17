@@ -7,7 +7,7 @@ Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Konsol tabanlıdır, 
 Gereksinim: JDK 8 veya üzeri.
 
 ```bash
-git clone https://github.com/KULLANICI_ADI/kargo-takip.git
+git clone https://github.com/eylemkurt/kargo-takip.git
 cd kargo-takip
 ```
 
