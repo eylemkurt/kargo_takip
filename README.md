@@ -8,7 +8,7 @@ Gereksinim: JDK 8 veya üzeri.
 
 ```bash
 git clone https://github.com/eylemkurt/kargo-takip.git
-cd kargo-takip
+cd kargo_takip
 ```
 
 **Kısayol:** Linux/macOS'ta `./calistir.sh`, Windows'ta `calistir.bat` dosyasını çalıştırın. Bu betikler projeyi derleyip başlatır.
@@ -43,7 +43,7 @@ Program açılışta örnek veri yükler:
 ## Klasör yapısı
 
 ```
-kargo-takip/
+kargo_takip/
 ├── src/kargotakip/      Java kaynak kodları (paketler yukarıdaki tabloda)
 ├── uml/                 UML sınıf diyagramı (.puml, .png, .svg)
 ├── calistir.sh          Linux/macOS derle-çalıştır betiği
