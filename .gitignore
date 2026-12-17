@@ -1,0 +1,24 @@
+# Derleme çıktıları
+out/
+bin/
+build/
+target/
+*.class
+*.jar
+
+# IDE dosyaları
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Arşivler
+*.zip

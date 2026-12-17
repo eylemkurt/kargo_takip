@@ -1,0 +1,4 @@
+# Satır sonlarını depoda LF olarak tut
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary

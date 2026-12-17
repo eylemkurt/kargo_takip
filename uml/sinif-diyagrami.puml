@@ -1,0 +1,285 @@
+@startuml KargoTakipSistemi
+title Kargo Takip ve Yönetim Sistemi - UML Sınıf Diyagramı
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultFontSize 11
+skinparam dpi 110
+hide empty members
+
+package "model.kisi" {
+  enum Rol {
+    GONDERICI
+    ALICI
+    KARGO_GOREVLISI
+  }
+  class Adres <<immutable>> {
+    - il : String
+    - ilce : String
+    - acikAdres : String
+    + kisaAdres() : String
+  }
+  abstract class Kisi {
+    - id : String
+    - ad : String
+    - soyad : String
+    - telefon : String
+    + {abstract} getRol() : Rol
+    + maskeliBilgi() : String
+    + maskeliTelefon() : String
+  }
+  abstract class Musteri {
+    - adres : Adres
+    + maskeliBilgi() : String
+  }
+  class Gonderici {
+    + getRol() : Rol
+  }
+  class Alici {
+    + getRol() : Rol
+  }
+  class KargoGorevlisi {
+    - sicilNo : String
+    - sube : String
+    - sifreOzeti : int
+    + sifreDogrula(sifre) : boolean
+    + getRol() : Rol
+  }
+  Kisi <|-- Musteri
+  Kisi <|-- KargoGorevlisi
+  Musteri <|-- Gonderici
+  Musteri <|-- Alici
+  Musteri *-- "1" Adres
+  Kisi ..> Rol
+}
+
+package "model.kargo" {
+  interface Ucretlendirilebilir {
+    + ucretHesapla() : double
+  }
+  abstract class Kargo {
+    - agirlikKg : double
+    - enCm, boyCm, yukseklikCm : double
+    - icerik : String
+    + getDesi() : double
+    # temelUcret() : double
+    + {abstract} getTurAdi() : String
+    + {abstract} tahminiTeslimGunu() : int
+  }
+  class StandartKargo
+  class HizliKargo
+  class KirilabilirKargo {
+    - beyanDegeri : double
+  }
+  class DosyaKargo
+  Ucretlendirilebilir <|.. Kargo
+  Kargo <|-- StandartKargo
+  Kargo <|-- HizliKargo
+  Kargo <|-- KirilabilirKargo
+  Kargo <|-- DosyaKargo
+}
+
+package "model.durum" {
+  abstract class KargoDurumu {
+    + {abstract} getAd() : String
+    + {abstract} getAciklama() : String
+    # {abstract} izinVerilenGecisler() : List
+    + gecisYapilabilirMi(hedef : KargoDurumu) : boolean
+    + isSonDurum() : boolean
+  }
+  abstract class SonDurum
+  class KabulEdildi
+  class TransferMerkezinde
+  class Yolda
+  class DagitimSubesinde
+  class DagitimaCikti
+  class TeslimEdilemedi
+  class IadeSurecinde
+  class TeslimEdildi
+  class IadeEdildi
+  class DurumKatalogu <<utility>> {
+    + {static} baslangicDurumu() : KargoDurumu
+    + {static} sonrakiDurumlar(mevcut) : List<KargoDurumu>
+  }
+  KargoDurumu <|-- KabulEdildi
+  KargoDurumu <|-- TransferMerkezinde
+  KargoDurumu <|-- Yolda
+  KargoDurumu <|-- DagitimSubesinde
+  KargoDurumu <|-- DagitimaCikti
+  KargoDurumu <|-- TeslimEdilemedi
+  KargoDurumu <|-- IadeSurecinde
+  KargoDurumu <|-- SonDurum
+  SonDurum <|-- TeslimEdildi
+  SonDurum <|-- IadeEdildi
+  DurumKatalogu o-- "9" KargoDurumu
+}
+
+package "model.hareket" {
+  class HareketKaydi <<immutable>> {
+    - siraNo : int
+    - zaman : LocalDateTime
+    - durum : KargoDurumu
+    - konum : String
+    - aciklama : String
+    - islemYapan : String
+  }
+  class HareketGecmisi {
+    - kayitlar : List<HareketKaydi>
+    + kayitEkle(...) : HareketKaydi
+    + getKayitlar() : List<HareketKaydi>
+  }
+  HareketGecmisi *-- "0..*" HareketKaydi
+  HareketKaydi --> "1" KargoDurumu
+}
+
+package "model.gonderi" {
+  interface GonderiBilgisi <<salt okunur>> {
+    + getTakipNo() : String
+    + getGonderici() : Gonderici
+    + getAlici() : Alici
+    + getKargo() : Kargo
+    + getMevcutDurum() : KargoDurumu
+    + getHareketKayitlari() : List<HareketKaydi>
+    + getTahminiTeslimTarihi() : LocalDate
+    + isTamamlandi() : boolean
+  }
+  class Gonderi {
+    - takipNo : String
+    - mevcutDurum : KargoDurumu
+    - olusturmaZamani : LocalDateTime
+    + durumGuncelle(durum, konum, aciklama, gorevli) : HareketKaydi
+  }
+  GonderiBilgisi <|.. Gonderi
+}
+Gonderi --> "1" Gonderici
+Gonderi --> "1" Alici
+Gonderi *-- "1" Kargo
+Gonderi *-- "1" HareketGecmisi
+Gonderi --> "1" KargoDurumu : mevcutDurum
+
+package "depo" {
+  interface "Depo<T, K>" as Depo {
+    + kaydet(T)
+    + bul(K) : Optional<T>
+    + tumunuGetir() : List<T>
+    + varMi(K) : boolean
+  }
+  interface GonderiDeposu {
+    + kisiyeGoreBul(id) : List<Gonderi>
+  }
+  interface KisiDeposu {
+    + roleGoreBul(Rol) : List<Kisi>
+    + telefonaGoreBul(tel) : List<Kisi>
+  }
+  class BellekGonderiDeposu {
+    - gonderiler : Map<String, Gonderi>
+  }
+  class BellekKisiDeposu {
+    - kisiler : Map<String, Kisi>
+  }
+  Depo <|-- GonderiDeposu
+  Depo <|-- KisiDeposu
+  GonderiDeposu <|.. BellekGonderiDeposu
+  KisiDeposu <|.. BellekKisiDeposu
+}
+
+package "servis" {
+  interface KargoSorguServisi {
+    + sorgula(takipNo) : GonderiBilgisi
+    + hareketGecmisi(takipNo) : List<HareketKaydi>
+  }
+  interface KargoYonetimServisi {
+    + gondericiEkle(...) : Gonderici
+    + aliciEkle(...) : Alici
+    + gonderiOlustur(...) : GonderiBilgisi
+    + gecilebilecekDurumlar(takipNo) : List<KargoDurumu>
+    + durumGuncelle(...) : HareketKaydi
+    + tumGonderiler() : List<GonderiBilgisi>
+  }
+  class KargoServisi
+  interface TakipNoUretici {
+    + uret() : String
+    + gecerliMi(no) : boolean
+  }
+  class KontrolHaneliTakipNoUretici
+  class KimlikUretici {
+    + sonraki(onEk) : String
+  }
+  interface KimlikDogrulamaServisi {
+    + girisYap(sicil, sifre) : KargoGorevlisi
+  }
+  class GorevliKimlikDogrulamaServisi
+  class Dogrulayici <<utility>>
+  KargoSorguServisi <|-- KargoYonetimServisi
+  KargoYonetimServisi <|.. KargoServisi
+  TakipNoUretici <|.. KontrolHaneliTakipNoUretici
+  KimlikDogrulamaServisi <|.. GorevliKimlikDogrulamaServisi
+  KargoServisi --> GonderiDeposu
+  KargoServisi --> KisiDeposu
+  KargoServisi --> TakipNoUretici
+  KargoServisi --> KimlikUretici
+  GorevliKimlikDogrulamaServisi --> KisiDeposu
+}
+
+package "istisna" {
+  abstract class KargoException
+  class GonderiBulunamadiException
+  class GecersizDurumGecisiException
+  class GecersizVeriException
+  class KimlikDogrulamaException
+  class KayitBulunamadiException
+  RuntimeException <|-- KargoException
+  KargoException <|-- GonderiBulunamadiException
+  KargoException <|-- GecersizDurumGecisiException
+  KargoException <|-- GecersizVeriException
+  KargoException <|-- KimlikDogrulamaException
+  KargoException <|-- KayitBulunamadiException
+}
+
+package "arayuz" {
+  abstract class Menu {
+    # girdi : KonsolGirdi
+    + calistir() <<final, şablon metot>>
+    # {abstract} baslik() : String
+    # {abstract} secenekler() : List<String>
+    # {abstract} secimiIsle(secim : int)
+  }
+  class AnaMenu
+  class GorevliMenusu {
+    - gorevli : KargoGorevlisi
+  }
+  class MusteriMenusu {
+    - rol : Rol
+  }
+  class KonsolGirdi
+  abstract class GonderiGorunumu {
+    + detayYazdir(GonderiBilgisi)
+    + hareketleriYazdir(...)
+    # {abstract} kisiBilgisi(Kisi) : String
+  }
+  class GorevliGonderiGorunumu
+  class MusteriGonderiGorunumu
+  Menu <|-- AnaMenu
+  Menu <|-- GorevliMenusu
+  Menu <|-- MusteriMenusu
+  Menu --> KonsolGirdi
+  GonderiGorunumu <|-- GorevliGonderiGorunumu
+  GonderiGorunumu <|-- MusteriGonderiGorunumu
+  AnaMenu ..> GorevliMenusu : <<create>>
+  AnaMenu ..> MusteriMenusu : <<create>>
+  AnaMenu --> KimlikDogrulamaServisi
+  AnaMenu --> KargoYonetimServisi
+  GorevliMenusu --> KargoYonetimServisi
+  GorevliMenusu --> GonderiGorunumu
+  MusteriMenusu --> KargoSorguServisi : yalnızca okuma
+  MusteriMenusu --> GonderiGorunumu
+}
+
+class Uygulama <<main>> {
+  + {static} main(args : String[])
+}
+Uygulama ..> AnaMenu : <<create>>
+Uygulama ..> KargoServisi : <<create>>
+Uygulama ..> BellekGonderiDeposu : <<create>>
+Uygulama ..> BellekKisiDeposu : <<create>>
+@enduml
